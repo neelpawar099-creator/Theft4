@@ -739,6 +739,15 @@ public:
         if (!m_initialized) return false;
         
 #ifdef __APPLE__
+        // Initialize native MetalFX lazily after the video system supplies its MTLDevice.
+        if (m_needsNativeInit) {
+            void* device = GetGraphicsDevice();
+            if (!device || !InitializeNative(device)) {
+                LOG_WARNING("[MetalFX] Native device unavailable; skipping MetalFX upscale");
+                return false;
+            }
+        }
+
         // Try temporal upscaling first (requires motion vectors)
         if (MetalFX_IsTemporalAvailable() && params.motionVectors != nullptr) {
             return MetalFX_UpscaleTemporal(
@@ -765,8 +774,8 @@ public:
     
     bool SupportsFrameGeneration() const override {
 #ifdef __APPLE__
-        // MetalFX Frame Interpolation available on M1 Pro/Max/Ultra and M2+
-        return true;
+        // Frame generation is not implemented by GenerateFrame() yet.
+        return false;
 #else
         return false;
 #endif
